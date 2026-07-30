@@ -60,11 +60,6 @@
       font-size: 0.9rem;
     }
 
-    .server-btn:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-
     .server-btn.active {
       background: var(--accent);
       color: #0f172a;
@@ -102,10 +97,29 @@
       border: 1px solid #334155;
     }
 
+    .ocr-status-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 0.68rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      background: #1e293b;
+      color: var(--muted);
+      border: 1px solid #334155;
+    }
+
+    .ocr-status-badge.online {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--green);
+      border-color: var(--green);
+    }
+
     .boss-name {
       font-size: 1.25rem;
       font-weight: bold;
-      margin-top: 12px;
+      margin-top: 18px;
       color: #f1f5f9;
     }
 
@@ -152,8 +166,8 @@
   <div class="grid-container" id="boss-grid"></div>
 
   <script>
-    // REEMPLAZA ESTA URL POR LA REAL DE TU BACKEND EN RENDER (Ej: https://mistimers-api.onrender.com)
-    const API_URL = "https://tu-api-de-render.onrender.com"; 
+    // CAMBIA ESTA URL POR TU URL REAL DE RENDER
+    const API_URL = "https://mistimers-api.onrender.com"; 
 
     const bossConfigStandard = [
       { id: 'Borgar_1', name: 'Borgar #1', respawnMin: 120 },
@@ -176,7 +190,8 @@
 
     const SERVIDORES = ["Server 1", "Server 2", "Server 3", "Server 20"];
     let currentFilter = 'ALL';
-    let globalState = {};
+    let globalTimers = {};
+    let activeScanners = {};
 
     function setServerFilter(server) {
       currentFilter = server;
@@ -192,12 +207,21 @@
       try {
         const res = await fetch(`${API_URL}/api/boss/state`);
         if (res.ok) {
-          globalState = await res.json();
+          const data = await res.json();
+          globalTimers = data.timers || {};
+          activeScanners = data.active_scanners || {};
           renderCards();
         }
       } catch (e) {
         console.error("Sincronizando...", e);
       }
+    }
+
+    function isScannerOnline(serverName) {
+      if (!activeScanners[serverName]) return false;
+      const lastPing = new Date(activeScanners[serverName]);
+      const diffSec = (new Date() - lastPing) / 1000;
+      return diffSec < 25; // Si envió heartbeat en los últimos 25s, está activo
     }
 
     function renderCards() {
@@ -208,9 +232,13 @@
 
       serversToShow.forEach(srv => {
         const bossesList = (srv === 'Server 20') ? bossConfigVIP : bossConfigStandard;
+        const online = isScannerOnline(srv);
+        const badgeHTML = online 
+          ? `<span class="ocr-status-badge online">● OCR ACTIVO</span>`
+          : `<span class="ocr-status-badge">○ OFFLINE</span>`;
 
         bossesList.forEach(boss => {
-          const killTimeString = globalState[srv] ? globalState[srv][boss.id] : null;
+          const killTimeString = globalTimers[srv] ? globalTimers[srv][boss.id] : null;
           const lastKill = killTimeString ? new Date(killTimeString) : null;
           
           let timerText = "SIN DATOS";
@@ -235,6 +263,7 @@
 
           grid.innerHTML += `
             <div class="card ${statusClass}">
+              ${badgeHTML}
               <span class="server-badge">${srv}</span>
               <div class="boss-name">${boss.name}</div>
               <div class="timer">${timerText}</div>
