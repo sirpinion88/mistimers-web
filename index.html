@@ -166,8 +166,7 @@
   <div class="grid-container" id="boss-grid"></div>
 
   <script>
-    // CAMBIA ESTA URL POR TU URL REAL DE RENDER
-    const API_URL = "https://mistimers-api.onrender.com"; 
+    const API_URL = "https://mistimers-backend.onrender.com"; 
 
     const bossConfigStandard = [
       { id: 'Borgar_1', name: 'Borgar #1', respawnMin: 120 },
@@ -221,7 +220,7 @@
       if (!activeScanners[serverName]) return false;
       const lastPing = new Date(activeScanners[serverName]);
       const diffSec = (new Date() - lastPing) / 1000;
-      return diffSec < 25; // Si envió heartbeat en los últimos 25s, está activo
+      return diffSec < 25;
     }
 
     function renderCards() {
